@@ -1,0 +1,252 @@
+# ict_config.yaml
+# ================================================================
+# ICT TRADING SYSTEM — Global Configuration
+# ================================================================
+# All customizable settings for the trading system in one place.
+# Edit this file to change API providers, keys, paths, thresholds.
+#
+# USAGE:
+#   from config import load_config
+#   cfg = load_config()  # reads this file
+#   api_key = cfg.ai.anthropic_api_key
+#   bias = cfg.news.daily_bias_threshold
+# ================================================================
+
+# ================================================================
+# AI PROVIDERS & API KEYS
+# ================================================================
+ai:
+  # Which AI provider to use by default
+  # Options: claude, gemini, chatgpt, copilot
+  preferred_provider: claude
+
+  # API key sources (in priority order):
+  #   1. Environment variable (e.g., ANTHROPIC_API_KEY)
+  #   2. This config file (see below)
+  #   3. ~/.ict_keys file (user's home dir, never commit to git)
+  # 
+  # To set keys:
+  #   Option A: export ANTHROPIC_API_KEY=sk-ant-... in your shell
+  #   Option B: Create ~/.ict_keys file with: anthropic_api_key=sk-ant-...
+  #   Option C (NOT RECOMMENDED): Paste here (but NEVER commit to git!)
+  
+  anthropic_api_key: null   # Will use ANTHROPIC_API_KEY env var or ~/.ict_keys
+  google_api_key: null      # Will use GOOGLE_API_KEY env var or ~/.ict_keys
+  openai_api_key: null      # Will use OPENAI_API_KEY env var or ~/.ict_keys
+  
+  # Azure OpenAI (Copilot)
+  copilot_api_key: null     # Will use COPILOT_API_KEY env var
+  copilot_endpoint: null    # Will use COPILOT_ENDPOINT env var
+
+  # Model selection per provider
+  models:
+    claude: claude-opus-4-7
+    gemini: gemini-2.0-flash-exp
+    chatgpt: gpt-4o
+    copilot: gpt-4o  # deployment name in Azure
+
+  # Max tokens per request (balance speed vs cost)
+  max_tokens: 4096
+
+# ================================================================
+# NEWS FETCHING — WEEKLY vs DAILY SPLIT
+# ================================================================
+news:
+  
+  # WEEKLY fetch (Mondays or manual)
+  # Focuses on: earnings schedule, FOMC dates, major macro events,
+  # sector allocations, long-term geopolitical trends
+  weekly:
+    enabled: true
+    run_on_mondays: true          # Auto-run every Monday at weekly.run_time
+    run_time: "08:00"             # 08:00 ET = 13:00 UTC
+    provider: claude              # Use from ai.preferred_provider if null
+    
+    # Which weekly searches to enable (set to false to skip)
+    searches:
+      earnings_calendar: true
+      fomc_dates: true
+      macro_themes: true
+      geopolitical_long_term: true
+      sector_allocations: true
+    
+    output_file: weekly_context.json
+    log_dir: logs/weekly
+  
+  # DAILY fetch (every weekday)
+  # Focuses on: premarket moves, today's earnings, VIX, sector momentum,
+  # today's economic data, real-time sentiment
+  daily:
+    enabled: true
+    run_weekdays_only: true       # Mon-Fri, skip weekends
+    run_time: "08:00"             # 08:00 ET = 13:00 UTC
+    provider: claude              # Use from ai.preferred_provider if null
+    
+    # Which daily searches to enable
+    searches:
+      premarket_moves: true
+      daily_earnings: true
+      vix_level: true
+      sector_momentum: true
+      economic_data: true
+      sentiment: true
+      custom_narrative: true       # Read from custom_narrative.md
+    
+    output_file: daily_context.json
+    merged_output: daily_context_merged.json  # Merges daily + weekly
+    log_dir: logs/daily
+
+  # Custom narrative file (trader's manual input)
+  custom_narrative_file: custom_narrative.md
+  
+  # Validation & safety
+  validation:
+    enforce_valid_tags: true       # Reject unknown tags
+    default_to_risk_off: true      # Bias toward risk_off if unsure
+    require_date_match: true       # Reject if date doesn't match today
+    enforce_tier_range: true       # Reject event tiers outside 1-3
+
+# ================================================================
+# TRADING SYSTEM PATHS (relative to project root)
+# ================================================================
+paths:
+  config_dir: .
+  data_dir: data
+  logs_dir: logs
+  setups_dir: setups
+  backtest_reports_dir: backtest_reports
+  
+  # Core files
+  ict_config: ict_config_v2.json    # Volume windows, FOMC, blackouts
+  news_prompt_weekly: news_prompt_weekly.json
+  news_prompt_daily: news_prompt_daily.json
+  custom_narrative: custom_narrative.md
+  daily_context: daily_context.json
+  weekly_context: weekly_context.json
+  daily_context_merged: daily_context_merged.json
+
+# ================================================================
+# TRADING PARAMETERS
+# ================================================================
+trading:
+  
+  # Instruments to track
+  instruments:
+    primary: [NQ, ES, YM]
+    micros: [MNQ, MES, MYM]
+  
+  # Data source
+  data_source: yfinance  # Options: yfinance, ibkr, databento, csv
+  
+  # Timeframes to analyze (from 5m source)
+  timeframes: [5m, 15m, 1h, 4h]
+  
+  # Risk management
+  position_sizing:
+    risk_per_trade_pct: 1.5          # Risk 1.5% per trade
+    max_daily_loss_pct: 3.0          # Circuit breaker: stop at -3%
+    max_consecutive_losses: 3        # Halt after 3 losses in a row
+  
+  # Confidence thresholds
+  confidence:
+    minimum_to_alert: 65             # Don't alert below this
+    high_confidence: 80              # Tag as "high" above this
+    elite_confidence: 90             # Tag as "elite" above this
+  
+  # Volume filters
+  volume:
+    min_relative_volume: 0.8x        # Filter out low-volume bars
+    lookback_bars: 20                # Calculate relative vol over N bars
+  
+  # Slippage & commission assumptions
+  execution:
+    slippage_ticks: 1
+    tick_size: 0.25                  # NQ: 0.25 = $5 per contract
+    commission_per_rt: 2.50          # Micro contracts: lower this
+  
+  # Backtest settings
+  backtest:
+    warmup_bars: 200                 # Bars to skip before trading
+    step_bars: 3                     # Walk forward by N bars
+    rolling_period_days: 30          # 30-day rolling window
+    one_trade_per_session: true      # Max 1 signal per instrument per window
+
+# ================================================================
+# NOTIF ICATIONS & LOGGING
+# ================================================================
+notifications:
+  # Discord webhook for live alerts (optional)
+  discord_webhook: null             # Will use DISCORD_WEBHOOK env var
+  send_on_high_confidence: true      # Alert when confidence >= 80
+  send_on_elite_confidence: true     # Alert when confidence >= 90
+  
+  # Email alerts (optional)
+  email_enabled: false
+  email_to: null
+  email_from: null
+  smtp_server: null
+  
+  # Log levels
+  console_log_level: INFO            # DEBUG, INFO, WARNING, ERROR
+  file_log_level: DEBUG
+
+# ================================================================
+# UI / APP INTERFACE (for future dashboard/web UI)
+# ================================================================
+ui:
+  # API server for UI
+  api_server:
+    enabled: false
+    host: 127.0.0.1
+    port: 5000
+    debug: false
+  
+  # Dashboard refresh rates
+  refresh_rates:
+    live_scan: 5        # seconds
+    mtf_bias: 60        # seconds
+    backtest_report: 300  # seconds (5 min)
+
+# ================================================================
+# CRON JOB SCHEDULE (reference for system setup)
+# ================================================================
+# Install with: crontab -e
+#
+# # Every Monday at 08:00 ET (13:00 UTC) — weekly fetch
+# 0 13 * * 1 cd /path/to/ict_project && python news_fetcher.py --weekly >> logs/cron.log 2>&1
+#
+# # Every weekday at 08:00 ET (13:00 UTC) — daily fetch
+# 0 13 * * 1-5 cd /path/to/ict_project && python news_fetcher.py --daily >> logs/cron.log 2>&1
+#
+# # Every weekday at 08:05 ET — full daily update (skip fetch if already run)
+# 5 13 * * 1-5 cd /path/to/ict_project && python main.py daily --no-fetch >> logs/cron.log 2>&1
+
+# ================================================================
+# RISK & POSITION SIZING (v3 additions)
+# ================================================================
+risk:
+  contract_sizing:
+    default_contracts: 1           # use this when no account_size provided
+    max_contracts: 5               # never exceed this
+    # Auto-size by confidence tier (uncomment to enable)
+    # contract_by_confidence:
+    #   "65-79":  1    # ok
+    #   "80-89":  2    # high
+    #   "90-100": 3    # elite
+
+  trail_stop:
+    enabled: true
+    free_run_trigger: 0.50         # move stop to BE when price is 50% toward T1
+    trail_mode: level              # "level" | "atr" | "fixed"
+    trail_atr_multiple: 1.5
+    trail_fixed_points: 10.0
+
+# ================================================================
+# TRADE LOGGER
+# ================================================================
+logging:
+  db_path: trades.db              # SQLite database
+  log_backtest_trades: true
+  log_live_trades: true
+  auto_export_csv: false          # set true to auto-export on each run
+  export_dir: backtest_reports

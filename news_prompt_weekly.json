@@ -1,0 +1,212 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "purpose": "Weekly fetch — runs Monday or manually. Focuses on stable content that doesn't change intra-week.",
+    "fields_updated": ["earnings_calendar", "fomc_dates", "macro_themes", "sector_allocations", "geopolitical_long_term"],
+    "reuse_during_week": "This data is merged with daily_context.json each day. No need to re-fetch until next Monday."
+  },
+
+  "system_prompt": "You are a professional futures market analyst with real-time web access. Your job is to research the week ahead for CME index futures traders (NQ, ES, YM). Focus on long-term structural themes that won't change mid-week: earnings calendar, FOMC schedule, sector allocations, macro narratives. Return ONLY a JSON object, nothing else.",
+
+  "user_prompt_template": "Today is {{TODAY}} (Monday, US Eastern Time). The trading week starts now. Research and fill every field below. Return ONLY the JSON structure — no prose.\n\nSearch steps:\n{{SEARCH_PLAN}}\n\nReturn only this JSON:\n{{OUTPUT_SCHEMA}}",
+
+  "search_plan": [
+    {
+      "step": 1,
+      "goal": "Full week's earnings calendar (Monday-Friday) + after close",
+      "queries": [
+        "earnings calendar this week {{THIS_WEEK}} before open after close",
+        "S&P 500 Nasdaq earnings schedule {{THIS_WEEK}}",
+        "tech mega-cap earnings dates April 2026"
+      ],
+      "fields_populated": ["earnings_week_full", "high_impact_earnings"]
+    },
+    {
+      "step": 2,
+      "goal": "FOMC schedule + Fed speakers this week",
+      "queries": [
+        "FOMC meeting schedule April 2026",
+        "Federal Reserve speakers this week {{THIS_WEEK}}",
+        "Fed Funds Rate expectations current"
+      ],
+      "fields_populated": ["fomc_dates_this_month", "fed_speakers"]
+    },
+    {
+      "step": 3,
+      "goal": "Major economic data releases this week (CPI, NFP, jobless claims, etc.)",
+      "queries": [
+        "US economic calendar {{THIS_WEEK}} tier 1 tier 2 releases",
+        "CPI PPI NFP schedule April 2026",
+        "GDP retail sales manufacturing data release dates"
+      ],
+      "fields_populated": ["economic_calendar_week"]
+    },
+    {
+      "step": 4,
+      "goal": "Sector rotation themes and allocations for the week",
+      "queries": [
+        "sector rotation themes April 2026 tech vs value",
+        "industry group performance YTD 2026",
+        "bond yields yield curve inversion April 2026"
+      ],
+      "fields_populated": ["sector_themes_week", "rotation_thesis"]
+    },
+    {
+      "step": 5,
+      "goal": "Geopolitical and long-term macro risks",
+      "queries": [
+        "geopolitical risks April 2026 trade war tensions",
+        "US China tariff news latest 2026",
+        "Middle East energy market tensions",
+        "European economic outlook second quarter 2026"
+      ],
+      "fields_populated": ["geopolitical_themes", "macro_risks"]
+    },
+    {
+      "step": 6,
+      "goal": "Key structural levels and chart patterns (weekly/monthly timeframes)",
+      "queries": [
+        "S&P 500 ES key technical levels chart April 2026",
+        "Nasdaq NQ support resistance all-time highs",
+        "Russell 2000 YM technical levels 2026",
+        "put call ratio options implied volatility term structure"
+      ],
+      "fields_populated": ["key_structural_levels", "chart_patterns"]
+    }
+  ],
+
+  "output_schema": {
+    "date": "{{TODAY in YYYY-MM-DD}}",
+    "week_of": "YYYY-MM-DD (Monday of this week)",
+    
+    "earnings_week_full": {
+      "_note": "All earnings reports this week organized by day",
+      "monday": [],
+      "tuesday": [],
+      "wednesday": [],
+      "thursday": [],
+      "friday": [],
+      "after_close": [],
+      "_example": {
+        "monday": ["GS", "BAC"],
+        "tuesday": ["IBM"],
+        "wednesday": [],
+        "thursday": ["MSFT", "AAPL"],
+        "friday": ["AMZN"],
+        "after_close": ["NFLX", "TSLA"]
+      }
+    },
+
+    "high_impact_earnings": {
+      "_note": "Only the mega-cap tech stocks that move NQ significantly if they report this week",
+      "_type": "array of tickers",
+      "_example": ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA"]
+    },
+
+    "fomc_dates_this_month": {
+      "_note": "FOMC meeting dates in April 2026. Usually 2 dates per month.",
+      "meeting_dates": [],
+      "announcement_times": [],
+      "press_conference_times": [],
+      "_example": {
+        "meeting_dates": ["2026-05-06", "2026-05-07"],
+        "announcement_times": ["2026-05-07T14:00:00 ET"],
+        "press_conference_times": ["2026-05-07T14:30:00 ET"]
+      }
+    },
+
+    "fed_speakers": {
+      "_note": "Fed officials speaking this week + their likely focus",
+      "_type": "array of {name, title, date, topic}",
+      "_example": [
+        {"name": "Jerome Powell", "title": "Fed Chair", "date": "2026-04-23", "topic": "Labor market dynamics"},
+        {"name": "Lael Brainard", "title": "Vice Chair", "date": "2026-04-25", "topic": "Inflation outlook"}
+      ]
+    },
+
+    "economic_calendar_week": {
+      "_note": "All tier 1 and tier 2 economic data releases this week",
+      "_type": "array of {date, time, name, tier, consensus, previous}",
+      "_example": [
+        {"date": "2026-04-22", "time": "08:30 ET", "name": "Initial Jobless Claims", "tier": 2, "consensus": "215K", "previous": "223K"},
+        {"date": "2026-04-24", "time": "10:00 ET", "name": "ISM Manufacturing PMI", "tier": 2, "consensus": "48.5", "previous": "49.0"}
+      ]
+    },
+
+    "sector_themes_week": {
+      "_note": "How sectors are expected to perform this week based on earnings + macro",
+      "tech": "bullish or bearish or neutral",
+      "energy": "bullish or bearish or neutral",
+      "financials": "bullish or bearish or neutral",
+      "consumer": "bullish or bearish or neutral",
+      "healthcare": "bullish or bearish or neutral",
+      "industrials": "bullish or bearish or neutral",
+      "materials": "bullish or bearish or neutral"
+    },
+
+    "rotation_thesis": {
+      "_note": "What sector rotation or multi-asset rotation is playing out this week?",
+      "_type": "string (paragraph)",
+      "_example": "Tech has been leading on soft inflation data and lower rate expectations. Energy is weak on recession fears. Watch for a rotation into value if Friday's earnings disappoint growth names."
+    },
+
+    "geopolitical_themes": {
+      "_note": "Active geopolitical or political risks affecting markets this week",
+      "_type": "array of strings",
+      "_example": [
+        "US-China trade tension remains elevated; new tariff proposal debated",
+        "Middle East ceasefire fragile; oil markets anxious",
+        "UK inflation cooling, easing pressure on BOE"
+      ]
+    },
+
+    "macro_risks": {
+      "_note": "Long-term macro risks to monitor (recession, inflation, rates, credit)",
+      "_type": "array of strings",
+      "_example": [
+        "Inverted yield curve persists; recession probability elevated in models",
+        "Sticky services inflation may force Fed to hold longer",
+        "Tech earnings will reveal capex plans on AI infrastructure"
+      ]
+    },
+
+    "key_structural_levels": {
+      "_note": "Key support/resistance on daily and weekly charts",
+      "NQ": {
+        "all_time_high": 19900,
+        "recent_high": 19650,
+        "support_1": 19400,
+        "support_2": 19250,
+        "notes": "Overhead resistance at ATH; strong OB at 19,400-19,500"
+      },
+      "ES": {
+        "all_time_high": 5950,
+        "recent_high": 5750,
+        "support_1": 5600,
+        "support_2": 5500,
+        "notes": ""
+      },
+      "YM": {
+        "all_time_high": 42500,
+        "recent_high": 41200,
+        "support_1": 40500,
+        "support_2": 40000,
+        "notes": ""
+      }
+    },
+
+    "chart_patterns": {
+      "_note": "Any notable chart patterns (wedges, triangles, break-and-retest, accumulation, etc.)",
+      "_type": "array of {instrument, pattern, timeframe, outlook}",
+      "_example": [
+        {"instrument": "NQ", "pattern": "Ascending triangle", "timeframe": "daily", "outlook": "bullish if breaks above 19,650"},
+        {"instrument": "ES", "pattern": "Consolidation under resistance", "timeframe": "4h", "outlook": "wait for breakout"}
+      ]
+    },
+
+    "sources": {
+      "_note": "URLs or sources used for this research",
+      "_type": "array of strings"
+    }
+  }
+}

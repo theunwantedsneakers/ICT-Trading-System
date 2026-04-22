@@ -1,0 +1,105 @@
+╔══════════════════════════════════════════════════════════════════════╗
+║                 ICT TRADING SYSTEM v3 — QUICK START                 ║
+║                  (Read this first. 2 minutes to running.)            ║
+╚══════════════════════════════════════════════════════════════════════╝
+
+1. INSTALL DEPENDENCIES (1 minute)
+   
+   pip install pyyaml anthropic google-generativeai openai yfinance
+
+2. GET AN API KEY (2 minutes)
+
+   Claude (recommended):
+     → https://console.anthropic.com/account/keys
+     → Copy key (sk-ant-...)
+     → export ANTHROPIC_API_KEY=sk-ant-your-key-here
+   
+   Or Gemini:
+     → https://aistudio.google.com/app/apikey
+     → export GOOGLE_API_KEY=...
+   
+   Or ChatGPT:
+     → https://platform.openai.com/account/api-keys
+     → export OPENAI_API_KEY=sk-...
+
+3. TEST THE SETUP (1 minute)
+
+   python news_fetcher.py --daily --dry-run
+   
+   Should show the full prompt without calling AI.
+
+4. RUN IT (5 seconds)
+
+   # Fetch today's news
+   python news_fetcher.py --daily
+   
+   # Full morning workflow
+   python main.py daily
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+THAT'S IT. You're running.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+NEXT STEPS:
+
+• Read RUNBOOK.md for detailed setup (cron, multiple providers, etc.)
+• Edit custom_narrative.md to add YOUR bias before each day
+• Edit ict_config.yaml to tune thresholds
+• Run weekly fetch Mondays: python news_fetcher.py --weekly
+• Create new setups: cp setups/_template.py setups/my_idea.py
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+COMMON COMMANDS:
+
+  python news_fetcher.py --weekly              # Once per Monday
+  python news_fetcher.py --daily               # Every weekday morning
+  python main.py daily                         # Full workflow (9:30-16:00)
+  python main.py daily --no-fetch              # Skip fetch, use existing
+  python main.py setups                        # List all setups
+  python main.py mtf-live NQ                   # Live scan on latest bar
+  python main.py backtest NQ=F 5m NQ 30d       # 30-day backtest
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+FILES YOU EDIT:
+
+  ict_config.yaml          — Global settings (providers, thresholds)
+  custom_narrative.md      — Your daily thesis (before 8:00 AM)
+  setups/*.py              — Your new trade ideas (copy _template.py)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+NEED HELP?
+
+  • "API key not configured?" → check export ANTHROPIC_API_KEY=...
+  • "JSON parse error?" → cat logs/daily/*.log
+  • "Detailed setup?" → Read RUNBOOK.md
+  • "How do I add a setup?" → Copy setups/_template.py, edit metadata + detect()
+  • "How to merge with my app?" → All config in ict_config.yaml, all APIs in config.py
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ARCHITECTURE SUMMARY:
+
+  ict_config.yaml     ← Master config (edit here for everything)
+        ↓
+  config.py           ← Config loader (reads yaml + env vars + ~/.ict_keys)
+        ↓
+  news_fetcher.py     ← Weekly/daily news fetch (calls AI, web search)
+        ↓
+  news_prompt_*.json  ← AI prompts (what to search for, how to format)
+        ↓
+  daily_context.json + weekly_context.json → daily_context_merged.json
+        ↓
+  main.py daily       ← Full morning workflow (uses merged context)
+        ↓
+  setups/*.py         ← Your trade ideas (auto-discovered plugins)
+        ↓
+  daily_context_merged.json filters which setups are eligible to run
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Ready? Run: python news_fetcher.py --daily

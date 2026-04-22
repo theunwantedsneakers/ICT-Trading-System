@@ -1,0 +1,150 @@
+{
+  "date": "2026-04-21",
+  "time_generated": "09:10:14",
+  "macro_bias": "neutral",
+  "tags": [],
+  "earnings_today": [],
+  "earnings_after_close": [],
+  "events": [
+    {
+      "time": "14:30 ET",
+      "name": "Retail Sales (March)",
+      "result": "+1.9% MoM, +4.2% YoY",
+      "forecast": "+0.6% MoM",
+      "previous": "+0.6% MoM (Feb)"
+    }
+  ],
+  "geopolitical": [],
+  "sector_themes": {
+    "leading": [
+      "technology",
+      "industrials",
+      "healthcare",
+      "financials"
+    ],
+    "neutral": [
+      "energy",
+      "materials",
+      "real_estate"
+    ],
+    "lagging": [
+      "communication_services",
+      "consumer_discretionary",
+      "utilities"
+    ],
+    "rotation_theme": "Tech earnings strength with AI AI-driven capex momentum (Amazon, Marvell). Defensive rotation from Monday's Iran selloff but tech still leading. Defensive healthcare (UNH) beating on earnings guidance raises.",
+    "notes": "Q1 2026 tech expected 45.1% EPS growth vs 13.2% overall S&P 500. Information Technology sector showing 27.5% revenue growth (highest of all 11 sectors). AI narrative re-accelerating on Amazon-Anthropic deal ($25B expansion)."
+  },
+  "vix": {
+    "level": 19.18,
+    "change_pct": "+0.42",
+    "regime": "normal",
+    "put_call_ratio": 0.89,
+    "notes": "VIX opened at 19.18, up from previous close 18.87. Bullish put-call ratio (0.89) suggests call dominance. Short-dated SPX implied vols collapsed to pre-war levels. Volatility regime remains muted despite geopolitical tail risk."
+  },
+  "premarket": {
+    "source_time": "08:22 AM ET",
+    "NQ_pct_change": "+0.40",
+    "ES_pct_change": "+0.30",
+    "YM_pct_change": "+0.60",
+    "direction": "up",
+    "notes": "Futures rallied on tentative US-Iran peace talk signals. VP Vance heading to Islamabad. Iran participation uncertain but tone improving. Oil prices fell. Tech earnings strength (Amazon +3% on Anthropic deal; UnitedHealth +6%; GE Aerospace +3%; RTX +2%). Apple CEO transition to John Ternus noted but limited impact."
+  },
+  "key_levels_today": {
+    "NQ": {
+      "resistance_1": 19650,
+      "resistance_2": 19850,
+      "support_1": 19550,
+      "support_2": 19400,
+      "breakeven_level": "19650 (bull case)",
+      "daily_open_context": "NQ trading around 26,365 in pre-market (note: different contract series). Weekly FVG at ~19,480 held overnight. Key watch: 26,399 (resistance from breakdown recovery)."
+    },
+    "ES": {
+      "resistance_1": 5750,
+      "resistance_2": 5800,
+      "support_1": 5650,
+      "support_2": 5600,
+      "breakeven_level": "5,560 (gap fill target)"
+    },
+    "YM": {
+      "resistance_1": 41500,
+      "resistance_2": 41700,
+      "support_1": 41000,
+      "support_2": 40800,
+      "breakeven_level": null
+    }
+  },
+  "today_earnings_reports": {
+    "before_open": {
+      "tickers": [
+        "MMM",
+        "GE",
+        "HAL",
+        "NOC",
+        "RTX",
+        "UNH",
+        "DHR"
+      ],
+      "impact_on_nq": "up",
+      "notes": "Major beat-fest: 3M (EPS guidance raised to $8.50-$8.70 vs $6.50E), GE Aerospace (beat on EPS $1.86 vs $1.60E), RTX (beat EPS $1.78 vs $1.51E), UnitedHealth (beat revenue, raised 2026 EPS to >$18.25), Halliburton (doubled profit). Defense/aerospace + healthcare strength. Implied moves: MMM \u00b16.1%, UNH \u00b16.02%, NOC \u00b16.92%, HAL \u00b15.29%, GE \u00b15.25%, RTX \u00b15.32%, DHR \u00b15.28%."
+    },
+    "after_close": {
+      "tickers": [
+        "NLY",
+        "ISRG",
+        "UAL"
+      ],
+      "likely_impact": "Neutral to mixed. ISRG (high-growth surgical devices) key watch. UAL under pressure (pulled 2026 forecast on fuel costs).",
+      "notes": "ISRG implied move \u00b16.65%, UAL \u00b17.08%, NLY \u00b12.96%. Most volatility expired pre-open; post-close moves less likely to move indices significantly."
+    }
+  },
+  "setup_ideas": [
+    {
+      "instrument": "NQ",
+      "idea": "Bull case: Close above 19,650 with follow-through buying on retail sales beat + earnings strength",
+      "entry": 19650,
+      "target": "19,850 (implied 200pt move from ORB)",
+      "stop": 19400,
+      "rationale": "Custom narrative: NQ held weekly FVG on overnight dip. Earnings beat streak + AI capex momentum (Amazon deal) + peace talk optimism support continuation. High bar for earnings (P/E at 21). Risk: Gap down if Iran tensions reignite or retail sales miss expectations."
+    },
+    {
+      "instrument": "ES",
+      "idea": "Support buy at 5,515-5,525 (Strong OB). Target 5,560 gap fill, then 5,650 resistance.",
+      "entry": 5525,
+      "target": "5,560 gap fill; 5,650 resistance",
+      "stop": 5475,
+      "rationale": "Gap fill target from custom narrative. Strong order block protection. Risk: Rejection at gap if macro headwinds (geopolitics, valuations) resurface."
+    }
+  ],
+  "risk_warnings": [
+    "Iran ceasefire expires end of Wednesday (April 22). Market priced for quick resolution; escalation = sharp selloff.",
+    "Retail Sales data at 14:30 ET critical: Recession fears resurface if beat margins compress. Control group (+0.2% expected) signals GDP headwinds.",
+    "Fed Chair Warsh confirmation hearing today (timing unclear). Market sensitive to policy clarity messaging.",
+    "Tech valuation stretched (P/E 21, RSI 73-74 overbought). Earnings execution risk high on lowered guidance (e.g., 3M, Alaska Air).",
+    "Systematic equity demand strong (CTAs, buybacks post-OPEX) but thin liquidity early session. Wide spreads possible on gap fills.",
+    "Earnings miss risk in non-Tech sectors (Industrials, Consumer Disc saw estimate cuts last week per FactSet)."
+  ],
+  "notes": "",
+  "custom_narrative_applied": false,
+  "sources": "TheStreet, Yahoo Finance, Investing.com, Barchart, TipRanks, Census Bureau, CNBC, Trading Economics, Schwab, FactSet, Tickmill, Ycharts",
+  "fetched_at": "2026-04-21T09:10:14.415415-04:00",
+  "fetched_by": "claude",
+  "available_tags_reference": [
+    "cpi_week",
+    "earnings_week",
+    "expiry_friday",
+    "fomc_week",
+    "geopolitical_calm",
+    "holiday_thinned",
+    "low_liquidity",
+    "nfp_week",
+    "risk_off",
+    "risk_on",
+    "small_cap_strength",
+    "summer_doldrums",
+    "tech_leading",
+    "trade_war",
+    "value_rotation",
+    "war_escalation"
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "purpose": "Daily fetch — runs every weekday at 08:00 ET. Focuses on today's real-time data: premarket moves, VIX, sentiment, today's earnings/events.",
+    "fields_updated": ["premarket", "vix", "sentiment", "sector_momentum", "today_earnings", "today_events", "custom_narrative"],
+    "merge_with": "weekly_context.json to produce daily_context_merged.json"
+  },
+
+  "system_prompt": "You are a professional US equity-futures market analyst with real-time web access. Your job is to research TODAY's market conditions for CME index futures traders. Focus on real-time data that changes intra-day: premarket moves, VIX level, sentiment, sector momentum, today's specific earnings/events. Return ONLY a JSON object, nothing else. Be concise and actionable.",
+
+  "user_prompt_template": "Today is {{TODAY}} (US Eastern Time, {{DAY_OF_WEEK}}).\n\nIt is {{CURRENT_TIME}} ET. Search the web for TODAY'S live market data and fill every field below. Return ONLY this JSON structure — no prose:\n\nSearch steps:\n{{SEARCH_PLAN}}\n\nAlso, read and incorporate this custom narrative (if provided — it overrides web findings):\n<custom_narrative>\n{{CUSTOM_NARRATIVE}}\n</custom_narrative>\n\nReturn only this JSON:\n{{OUTPUT_SCHEMA}}",
+
+  "search_plan": [
+    {
+      "step": 1,
+      "goal": "Premarket futures moves as of 8:00 AM ET",
+      "queries": [
+        "NQ ES YM futures premarket {{TODAY}} pre-market",
+        "S&P 500 Nasdaq Dow Jones futures {{TODAY}} morning",
+        "stock market premarket {{TODAY}} after hours yesterday"
+      ],
+      "fields_populated": ["premarket"]
+    },
+    {
+      "step": 2,
+      "goal": "Current VIX level and market stress gauge",
+      "queries": [
+        "VIX level today {{TODAY}}",
+        "volatility index current",
+        "put/call ratio options market stress {{TODAY}}"
+      ],
+      "fields_populated": ["vix"]
+    },
+    {
+      "step": 3,
+      "goal": "Today's sector momentum and winners/losers",
+      "queries": [
+        "sector performance today {{TODAY}} tech vs value",
+        "S&P 500 sector leaders laggards {{TODAY}}",
+        "stock market momentum {{TODAY}} early trading"
+      ],
+      "fields_populated": ["sector_momentum"]
+    },
+    {
+      "step": 4,
+      "goal": "Today's economic data releases (if any)",
+      "queries": [
+        "US economic calendar today {{TODAY}} data releases",
+        "economic data released {{TODAY}} latest readings"
+      ],
+      "fields_populated": ["today_economic_events"]
+    },
+    {
+      "step": 5,
+      "goal": "Earnings reports today (pre-open and after-close)",
+      "queries": [
+        "earnings today {{TODAY}} before open after close",
+        "stock earnings {{TODAY}} live earnings"
+      ],
+      "fields_populated": ["today_earnings_reports"]
+    },
+    {
+      "step": 6,
+      "goal": "Overall market sentiment and narrative for today",
+      "queries": [
+        "market sentiment today {{TODAY}} bullish bearish",
+        "Wall Street outlook {{TODAY}} trading desk calls",
+        "risk sentiment {{TODAY}} flight to safety"
+      ],
+      "fields_populated": ["sentiment", "macro_bias"]
+    }
+  ],
+
+  "output_schema": {
+    "date": "{{TODAY in YYYY-MM-DD}}",
+    "time_generated": "{{NOW in HH:MM:SS}}",
+
+    "premarket": {
+      "_note": "Futures moves as of 8:00 AM ET (before RTH open at 9:30 AM)",
+      "source_time": "HH:MM AM ET",
+      "NQ_pct_change": "+0.45 or -0.12 (percentage)",
+      "ES_pct_change": "+0.31 or -0.08",
+      "YM_pct_change": "+0.18 or -0.05",
+      "direction": "up or down or mixed (overall bias)",
+      "notes": "Brief note on what's driving premarket (earnings, macro, etc.)"
+    },
+
+    "vix": {
+      "_note": "VIX level (fear gauge). Below 15 = calm. 15-20 = normal. 20-25 = elevated. 25+ = stressed.",
+      "level": 17.4,
+      "change_pct": "+2.5 or -1.2",
+      "regime": "calm or normal or elevated or stressed",
+      "put_call_ratio": 1.15,
+      "notes": "What's driving volatility?"
+    },
+
+    "sector_momentum": {
+      "_note": "Which sectors are leading/lagging today. Updated as market progresses.",
+      "leading": ["tech", "healthcare"],
+      "neutral": ["consumer", "industrials"],
+      "lagging": ["energy", "materials"],
+      "rotation_theme": "Rotation into defensive (healthcare) on profit taking in tech",
+      "notes": ""
+    },
+
+    "today_economic_events": {
+      "_note": "Economic data released today, if any",
+      "_type": "array of {time, name, result, forecast, previous}",
+      "_example": [
+        {"time": "10:00 ET", "name": "ISM Manufacturing PMI", "result": "48.5", "forecast": "48.5", "previous": "49.0"}
+      ]
+    },
+
+    "today_earnings_reports": {
+      "_note": "Earnings reports today and impact on sectors",
+      "before_open": {
+        "tickers": [],
+        "impact_on_nq": "up or down or neutral",
+        "notes": ""
+      },
+      "after_close": {
+        "tickers": [],
+        "likely_impact": "Expect direction after these report",
+        "notes": ""
+      }
+    },
+
+    "sentiment": {
+      "_note": "Overall trader sentiment for today",
+      "_type": "risk_on or risk_off or neutral",
+      "_rationale": "Why? (e.g., 'Flight to safety on Fed speaker', 'Risk appetite back after strong earnings')"
+    },
+
+    "macro_bias": {
+      "_note": "Your directional bias for the day. Can override the AI's web findings if you have conviction.",
+      "_type": "bullish or bearish or neutral",
+      "_rationale": "Brief explanation"
+    },
+
+    "key_levels_today": {
+      "_note": "Levels to watch for support/resistance TODAY. From market commentary.",
+      "NQ": {
+        "resistance_1": 19750,
+        "resistance_2": 19850,
+        "support_1": 19550,
+        "support_2": 19400,
+        "breakeven_level": null
+      },
+      "ES": {
+        "resistance_1": 5750,
+        "resistance_2": 5800,
+        "support_1": 5650,
+        "support_2": 5600,
+        "breakeven_level": null
+      },
+      "YM": {
+        "resistance_1": 41500,
+        "resistance_2": 41700,
+        "support_1": 41000,
+        "support_2": 40800,
+        "breakeven_level": null
+      }
+    },
+
+    "setup_ideas": {
+      "_note": "Any specific setups or trade ideas mentioned in market commentary",
+      "_type": "array of {instrument, idea, entry, target, stop, rationale}",
+      "_example": [
+        {
+          "instrument": "NQ",
+          "idea": "Opening Range Breakout above 19,650",
+          "entry": 19650,
+          "target": "19,850 (2:1 on 100pt OR)",
+          "stop": "19,550",
+          "rationale": "Tech earnings strength + sector leadership"
+        }
+      ]
+    },
+
+    "risk_warnings": {
+      "_note": "Heads up on risks or cautions for today",
+      "_type": "array of strings",
+      "_example": [
+        "Fed speaker at 14:00 ET could move markets",
+        "Wide earnings misses in tech could trigger broad selloff",
+        "VIX spiking; liquidity may be thin"
+      ]
+    },
+
+    "sources": {
+      "_note": "URLs or sources used",
+      "_type": "array of strings"
+    }
+  }
+}

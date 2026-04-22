@@ -1,0 +1,255 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "purpose": "Sent to an AI platform (Claude / Gemini / ChatGPT / Copilot) each morning to auto-gather all context needed to populate daily_context.json without human news-reading.",
+    "how_it_works": "The fetcher (news_fetcher.py) loads this file, injects today's date + any custom_narrative, then calls the AI with web-search enabled. The AI returns a single JSON block that maps 1-to-1 with daily_context.json.",
+    "ai_search_requirements": {
+      "claude":  "Pass tools=[{'type':'web_search_20250305','name':'web_search'}] in the API call. Claude will search autonomously.",
+      "gemini":  "Enable Google Search grounding: tools=[{'google_search_retrieval':{}}].",
+      "chatgpt": "Use model='gpt-4o' with tools=[{'type':'function','function':{'name':'browser',...}}] or the Responses API with tools=['web_search_preview'].",
+      "copilot": "Microsoft Copilot has web search built-in via Azure OpenAI Responses API."
+    }
+  },
+
+  "system_prompt": "You are a professional US equity-futures market analyst with real-time web access. Your job is to research today's market conditions for CME futures traders (NQ, ES, YM) and return a single structured JSON object — nothing else. No prose, no markdown, no explanation outside the JSON. Every field you return will be written directly into the trading system's daily_context.json file and used to filter live trade setups, so accuracy matters. When in doubt, prefer caution (lean toward risk_off, add tags like fomc_week or earnings_week rather than omitting them).",
+
+  "user_prompt_template": {
+    "description": "This template is rendered by news_fetcher.py before sending. {{TODAY}} and {{CUSTOM_NARRATIVE}} are replaced at runtime.",
+    "rendered_prompt": "Today is {{TODAY}} (US Eastern Time).\n\nSearch the web for current market intelligence and fill every field of the JSON schema below. Use multiple searches as needed:\n\n{{SEARCH_PLAN}}\n\nAfter researching, also read and incorporate the following expert custom narrative (if provided — it overrides web findings on any field it covers):\n\n<custom_narrative>\n{{CUSTOM_NARRATIVE}}\n</custom_narrative>\n\nReturn ONLY this JSON structure, fully populated, with no other text:\n\n{{OUTPUT_SCHEMA}}"
+  },
+
+  "search_plan": [
+    {
+      "step": 1,
+      "goal": "Today's macro bias and overall market sentiment",
+      "queries": [
+        "US stock market futures outlook {{TODAY}}",
+        "S&P 500 Nasdaq futures premarket {{TODAY}}",
+        "Wall Street sentiment risk on risk off {{TODAY}}"
+      ],
+      "fields_populated": ["macro_bias", "tags"]
+    },
+    {
+      "step": 2,
+      "goal": "Today's and this week's economic data releases",
+      "queries": [
+        "US economic calendar {{TODAY}} high impact",
+        "CPI PPI NFP FOMC scheduled release date {{THIS_WEEK}}",
+        "Federal Reserve meeting dates {{THIS_MONTH}}"
+      ],
+      "fields_populated": ["events", "tags (fomc_week, cpi_week, nfp_week)"]
+    },
+    {
+      "step": 3,
+      "goal": "Earnings reports today and after-the-close",
+      "queries": [
+        "earnings reports today {{TODAY}} before open after close",
+        "S&P 500 Nasdaq earnings calendar {{TODAY}}",
+        "major tech earnings this week {{THIS_WEEK}}"
+      ],
+      "fields_populated": ["earnings_today", "earnings_after_close", "tags (earnings_week)"]
+    },
+    {
+      "step": 4,
+      "goal": "Geopolitical and macro risk events",
+      "queries": [
+        "geopolitical risk markets {{TODAY}}",
+        "US China trade tariffs news {{TODAY}}",
+        "Middle East Europe war market impact {{TODAY}}",
+        "dollar strength Treasury yield news {{TODAY}}"
+      ],
+      "fields_populated": ["geopolitical", "tags (war_escalation, trade_war, geopolitical_calm)"]
+    },
+    {
+      "step": 5,
+      "goal": "Sector rotation and intraday themes",
+      "queries": [
+        "sector rotation US equities {{TODAY}}",
+        "tech stocks vs value stocks performance {{TODAY}}",
+        "energy financials consumer sector performance {{TODAY}}"
+      ],
+      "fields_populated": ["sector_themes", "tags (tech_leading, value_rotation)"]
+    },
+    {
+      "step": 6,
+      "goal": "Liquidity and market structure conditions",
+      "queries": [
+        "market volatility VIX level {{TODAY}}",
+        "options expiry this week {{THIS_WEEK}}",
+        "low liquidity holiday market conditions {{TODAY}}"
+      ],
+      "fields_populated": ["tags (low_liquidity, expiry_friday, holiday_thinned)"]
+    }
+  ],
+
+  "output_schema": {
+    "_description": "Return exactly this structure. Every key is required. Use the field notes to understand valid values.",
+    "date": {
+      "_note": "Today's date in YYYY-MM-DD format.",
+      "_type": "string",
+      "_example": "2026-04-20"
+    },
+    "macro_bias": {
+      "_note": "Overall intraday directional lean for US equity index futures based on premarket + macro context.",
+      "_type": "string",
+      "_valid": ["risk_on", "risk_off", "neutral"],
+      "_example": "neutral"
+    },
+    "tags": {
+      "_note": "Active tags that the trading system uses to filter setups. Include ALL that apply today. Do not invent tags — use only tags from the reference list.",
+      "_type": "array of strings",
+      "_valid_tags": [
+        "earnings_week",
+        "fomc_week",
+        "cpi_week",
+        "nfp_week",
+        "war_escalation",
+        "trade_war",
+        "geopolitical_calm",
+        "risk_on",
+        "risk_off",
+        "low_liquidity",
+        "tech_leading",
+        "value_rotation",
+        "small_cap_strength",
+        "holiday_thinned",
+        "summer_doldrums",
+        "expiry_friday"
+      ],
+      "_example": ["earnings_week", "fomc_week"]
+    },
+    "earnings_today": {
+      "_note": "Tickers reporting BEFORE today's market open (pre-market). These affect the open gap and RTH open setup.",
+      "_type": "array of strings (uppercase tickers)",
+      "_example": ["GS", "BAC"]
+    },
+    "earnings_after_close": {
+      "_note": "Tickers reporting AFTER today's close (AMC). These affect tomorrow's gap and overnight bias.",
+      "_type": "array of strings (uppercase tickers)",
+      "_example": ["TSLA", "NFLX"]
+    },
+    "events": {
+      "_note": "High-impact economic data releases scheduled today. Tier 1 = NFP/CPI/FOMC/PCE (hard blackout). Tier 2 = PPI/GDP/Retail Sales. Tier 3 = Claims/PMI/Confidence.",
+      "_type": "array of event objects",
+      "_item_schema": {
+        "time": "HH:MM in Eastern Time",
+        "name": "official release name",
+        "tier": "1, 2, or 3",
+        "consensus": "market expectation if known, else null",
+        "previous": "prior reading if known, else null"
+      },
+      "_example": [
+        {"time": "08:30", "name": "Initial Jobless Claims", "tier": 3, "consensus": "215K", "previous": "223K"},
+        {"time": "10:00", "name": "ISM Manufacturing PMI", "tier": 2, "consensus": "48.5", "previous": "49.0"}
+      ]
+    },
+    "geopolitical": {
+      "_note": "Brief one-line summaries of active geopolitical or macro risk themes that could affect equity sentiment today. Keep each entry under 12 words.",
+      "_type": "array of strings",
+      "_example": [
+        "US-China tariff talks stalled, new levies threatened",
+        "Middle East ceasefire fragile, oil elevated",
+        "EUR weakness on ECB rate cut expectations"
+      ]
+    },
+    "sector_themes": {
+      "_note": "Today's sector rotation picture. Use: 'leading', 'lagging', 'neutral', or 'mixed'.",
+      "_type": "object",
+      "_fields": ["tech", "energy", "financials", "consumer", "healthcare", "industrials"],
+      "_example": {
+        "tech": "leading",
+        "energy": "lagging",
+        "financials": "neutral",
+        "consumer": "mixed",
+        "healthcare": "neutral",
+        "industrials": "lagging"
+      }
+    },
+    "vix": {
+      "_note": "Current VIX level (fear gauge). Below 15 = complacent. 15-20 = normal. 20-25 = elevated. Above 25 = stressed.",
+      "_type": "number or null if unavailable",
+      "_example": 17.4
+    },
+    "premarket": {
+      "_note": "Premarket percentage moves as of the time of this report. Positive = up, negative = down.",
+      "_type": "object",
+      "_example": {
+        "NQ": "+0.45",
+        "ES": "+0.31",
+        "YM": "+0.18",
+        "source_time": "08:15 ET"
+      }
+    },
+    "key_levels_today": {
+      "_note": "Widely-watched technical or options-derived levels from market commentary. Include what you find — do not fabricate levels.",
+      "_type": "object",
+      "_example": {
+        "NQ_support": [19400, 19250],
+        "NQ_resistance": [19650, 19800],
+        "ES_support": [5550, 5500],
+        "ES_resistance": [5620, 5680],
+        "YM_support": null,
+        "YM_resistance": null
+      }
+    },
+    "notes": {
+      "_note": "A single concise paragraph (3-5 sentences max) summarising the most important things a futures trader needs to know today. Written for someone about to open their trading platform. Cover: the dominant macro theme, the key risk event, any sector divergence, and what to watch for in the first 30 minutes of RTH.",
+      "_type": "string",
+      "_example": "Earnings-heavy week with TSLA AMC. Premarket futures higher on soft CPI read but gains may fade at RTH open as VIX remains elevated at 19. Tech is leading; watch NQ for a possible Opening Range Breakout setup if it holds gains past 10:00. No FOMC this week but Fed speakers at 14:00 could move treasuries."
+    },
+    "custom_narrative_applied": {
+      "_note": "Set true if the custom_narrative block was non-empty and influenced your output. Set false if it was empty or ignored.",
+      "_type": "boolean",
+      "_example": true
+    },
+    "sources": {
+      "_note": "List the actual URLs or publication names you searched and used. Helps the trader verify your research.",
+      "_type": "array of strings",
+      "_example": [
+        "https://www.marketwatch.com — premarket futures data",
+        "https://www.bls.gov — economic calendar",
+        "Bloomberg terminal summary via web search"
+      ]
+    }
+  },
+
+  "custom_narrative_instructions": {
+    "purpose": "The custom_narrative block is where a human expert injects analysis that the AI cannot find via web search — proprietary views, expert notes from a premium newsletter, an analyst's morning note, or a newspaper clipping summary.",
+    "how_to_use": "Edit custom_narrative.md (plain text) before running news_fetcher.py. The fetcher reads it and injects it into the prompt. The AI treats it as higher-priority than its own web search findings.",
+    "override_rule": "If the custom_narrative contradicts the AI's web findings (e.g., the narrative says 'risk_off' but web finds bullish premarket), the AI MUST honour the custom_narrative. It is assumed to be more informed.",
+    "format_guidance": "Write in plain English. You may include: a bias statement, specific levels to watch, a setup idea, earnings notes, a pasted paragraph from a newsletter. No special formatting required.",
+    "empty_behaviour": "If custom_narrative.md is empty or contains only whitespace, the AI ignores the slot and relies entirely on web search."
+  },
+
+  "validation_rules": {
+    "date_must_be_today": true,
+    "tags_must_be_from_valid_list": true,
+    "events_tier_must_be_1_2_or_3": true,
+    "macro_bias_must_be_valid": true,
+    "notes_max_sentences": 5,
+    "no_hallucinated_levels": "If key_levels_today cannot be found via search, return null for those fields rather than guessing.",
+    "earnings_tickers_uppercase": true
+  },
+
+  "provider_specific_tips": {
+    "claude": {
+      "recommended_model": "claude-opus-4-7",
+      "tool_config": {"type": "web_search_20250305", "name": "web_search"},
+      "tip": "Claude will automatically decide how many searches to run based on the search_plan. It handles JSON output reliably with the schema in the prompt."
+    },
+    "gemini": {
+      "recommended_model": "gemini-2.0-flash-exp",
+      "tool_config": {"google_search_retrieval": {}},
+      "tip": "Gemini's grounding gives it real-time Google results. Prefix the output schema instruction with 'Return ONLY valid JSON, no markdown fences.'"
+    },
+    "chatgpt": {
+      "recommended_model": "gpt-4o",
+      "responses_api_tool": "web_search_preview",
+      "tip": "Use the Responses API (not Chat Completions) for web search. Add response_format={'type':'json_object'} to force clean JSON output."
+    },
+    "copilot": {
+      "recommended_model": "gpt-4o via Azure OpenAI",
+      "tip": "Microsoft Copilot has Bing search built in. Enable it in the Azure deployment settings. Pass response_format json_object."
+    }
+  }
+}

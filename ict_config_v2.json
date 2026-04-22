@@ -1,0 +1,474 @@
+{
+  "metadata": {
+    "version": "2.0",
+    "description": "ICT Trading System v2 - Volume-aware, News-aware, Multi-AI, Backtest-ready",
+    "purpose": "Detect high-probability ICT setups only during active volume windows, avoid news blackouts, validate via AI",
+    "applicable_instruments": ["NQ", "MNQ", "ES", "MES", "YM", "MYM"],
+    "timezone": "America/New_York",
+    "last_updated": "2026-04-20"
+  },
+
+  "volume_profile": {
+    "description": "Session windows for CME equity index futures (NQ, ES, YM). ~70% of daily volume happens during RTH (9:30-16:00 ET). Peak windows are the open (9:30-10:30) and close (15:00-16:00). The lunch hour (12:00-13:30) is choppy and should be avoided.",
+    "timezone": "America/New_York",
+    "windows": [
+      {
+        "name": "asia_session",
+        "start": "18:00",
+        "end": "02:00",
+        "volume_tier": "low",
+        "trade_allowed": false,
+        "confidence_multiplier": 0.4,
+        "note": "Overnight Asia session - low liquidity for US indices, wider spreads"
+      },
+      {
+        "name": "london_open",
+        "start": "02:00",
+        "end": "05:00",
+        "volume_tier": "medium",
+        "trade_allowed": false,
+        "confidence_multiplier": 0.6,
+        "note": "London session - picks up but still not ideal for US indices"
+      },
+      {
+        "name": "pre_market_data",
+        "start": "08:30",
+        "end": "09:00",
+        "volume_tier": "high_volatility",
+        "trade_allowed": false,
+        "confidence_multiplier": 0.3,
+        "note": "Economic data drops at 8:30 ET - high volatility but dangerous, wait for RTH"
+      },
+      {
+        "name": "pre_rth",
+        "start": "09:00",
+        "end": "09:30",
+        "volume_tier": "medium",
+        "trade_allowed": false,
+        "confidence_multiplier": 0.6,
+        "note": "Ramp-up into RTH open - let the open set the tone"
+      },
+      {
+        "name": "rth_open_peak",
+        "start": "09:30",
+        "end": "10:30",
+        "volume_tier": "peak",
+        "trade_allowed": true,
+        "confidence_multiplier": 1.0,
+        "note": "PRIMARY TRADING WINDOW - highest volume, tightest spreads, best ICT setups form here"
+      },
+      {
+        "name": "morning_session",
+        "start": "10:30",
+        "end": "12:00",
+        "volume_tier": "high",
+        "trade_allowed": true,
+        "confidence_multiplier": 0.9,
+        "note": "Strong continuation of morning trend - good for trend-following setups"
+      },
+      {
+        "name": "lunch_chop",
+        "start": "12:00",
+        "end": "13:30",
+        "volume_tier": "low",
+        "trade_allowed": false,
+        "confidence_multiplier": 0.4,
+        "note": "AVOID - lunch hour has low volume and random chop; FVGs and OBs often fail here"
+      },
+      {
+        "name": "afternoon_session",
+        "start": "13:30",
+        "end": "15:00",
+        "volume_tier": "medium",
+        "trade_allowed": true,
+        "confidence_multiplier": 0.8,
+        "note": "Volume returns - FOMC days have 2:00 PM release, handle with care"
+      },
+      {
+        "name": "closing_hour_peak",
+        "start": "15:00",
+        "end": "16:00",
+        "volume_tier": "peak",
+        "trade_allowed": true,
+        "confidence_multiplier": 1.0,
+        "note": "PRIMARY TRADING WINDOW - closing auction, MOC imbalances, strong directional moves"
+      },
+      {
+        "name": "post_close",
+        "start": "16:00",
+        "end": "18:00",
+        "volume_tier": "low",
+        "trade_allowed": false,
+        "confidence_multiplier": 0.3,
+        "note": "Post-RTH - thin liquidity, maintenance break at 17:00-18:00 ET"
+      }
+    ],
+    "relative_volume_filter": {
+      "enabled": true,
+      "lookback_periods": 20,
+      "min_ratio_for_entry": 0.8,
+      "description": "Current candle volume must be at least 80% of 20-period average to confirm participation"
+    }
+  },
+
+  "economic_calendar": {
+    "description": "High-impact US economic events that warrant trading blackouts. Sources: BLS (CPI, PPI, NFP), BEA (GDP, PCE), Federal Reserve (FOMC).",
+    "timezone": "America/New_York",
+    "blackout_rules": {
+      "default_before_minutes": 15,
+      "default_after_minutes": 30,
+      "tier_one_before_minutes": 30,
+      "tier_one_after_minutes": 60,
+      "description": "Avoid taking new positions in blackout windows. Tier 1 events (NFP, FOMC, CPI) get wider buffers."
+    },
+    "recurring_events": [
+      {
+        "name": "Non-Farm Payrolls (NFP)",
+        "tier": 1,
+        "schedule": "first_friday_of_month",
+        "time": "08:30",
+        "source": "Bureau of Labor Statistics",
+        "market_impact": "very_high",
+        "typical_reaction": "Large directional move in first 15 minutes, then reversal or continuation",
+        "strategy": "Do NOT trade pre-release. Wait until 10:00 ET for RTH open structure to form."
+      },
+      {
+        "name": "CPI (Consumer Price Index)",
+        "tier": 1,
+        "schedule": "monthly_mid_month_approx_day_10_to_15",
+        "time": "08:30",
+        "source": "Bureau of Labor Statistics",
+        "market_impact": "very_high",
+        "typical_reaction": "Inflation surprise drives bonds and equities hard. Fed-sensitive.",
+        "strategy": "Avoid 08:00-10:00 ET window entirely"
+      },
+      {
+        "name": "PPI (Producer Price Index)",
+        "tier": 2,
+        "schedule": "monthly_typically_day_after_cpi",
+        "time": "08:30",
+        "source": "Bureau of Labor Statistics",
+        "market_impact": "high",
+        "typical_reaction": "Leading indicator for CPI - moderate reactions",
+        "strategy": "Caution in pre-RTH, normal trading allowed after 10:00 ET"
+      },
+      {
+        "name": "Core PCE",
+        "tier": 1,
+        "schedule": "monthly_last_friday_approx",
+        "time": "08:30",
+        "source": "Bureau of Economic Analysis",
+        "market_impact": "very_high",
+        "typical_reaction": "Fed's preferred inflation gauge - major market mover",
+        "strategy": "Blackout 30 min before to 60 min after"
+      },
+      {
+        "name": "GDP (Advance/Preliminary/Final)",
+        "tier": 2,
+        "schedule": "quarterly",
+        "time": "08:30",
+        "source": "Bureau of Economic Analysis",
+        "market_impact": "high",
+        "typical_reaction": "Moderate reaction, often already priced in",
+        "strategy": "Standard blackout 15/30 min"
+      },
+      {
+        "name": "Retail Sales",
+        "tier": 2,
+        "schedule": "monthly_mid_month",
+        "time": "08:30",
+        "source": "Census Bureau",
+        "market_impact": "high",
+        "typical_reaction": "Consumer health gauge, impacts consumer discretionary",
+        "strategy": "Standard blackout"
+      },
+      {
+        "name": "Initial Jobless Claims",
+        "tier": 3,
+        "schedule": "weekly_thursday",
+        "time": "08:30",
+        "source": "Department of Labor",
+        "market_impact": "medium",
+        "typical_reaction": "Small reaction unless big surprise",
+        "strategy": "Brief 10-minute blackout only"
+      },
+      {
+        "name": "ISM Manufacturing PMI",
+        "tier": 2,
+        "schedule": "monthly_first_business_day",
+        "time": "10:00",
+        "source": "Institute for Supply Management",
+        "market_impact": "high",
+        "typical_reaction": "Mid-morning reaction, disrupts RTH open structure",
+        "strategy": "Avoid 09:45-10:30 ET on release day"
+      },
+      {
+        "name": "ISM Services PMI",
+        "tier": 2,
+        "schedule": "monthly_third_business_day",
+        "time": "10:00",
+        "source": "Institute for Supply Management",
+        "market_impact": "high",
+        "typical_reaction": "Mid-morning reaction",
+        "strategy": "Avoid 09:45-10:30 ET on release day"
+      },
+      {
+        "name": "JOLTS Job Openings",
+        "tier": 3,
+        "schedule": "monthly",
+        "time": "10:00",
+        "source": "Bureau of Labor Statistics",
+        "market_impact": "medium",
+        "typical_reaction": "Fed-watched labor indicator",
+        "strategy": "Brief blackout at 10:00 ET"
+      },
+      {
+        "name": "Consumer Confidence",
+        "tier": 3,
+        "schedule": "monthly_last_tuesday",
+        "time": "10:00",
+        "source": "Conference Board",
+        "market_impact": "medium",
+        "typical_reaction": "Moderate impact",
+        "strategy": "Brief blackout at 10:00 ET"
+      },
+      {
+        "name": "FOMC Minutes",
+        "tier": 1,
+        "schedule": "3_weeks_after_each_fomc",
+        "time": "14:00",
+        "source": "Federal Reserve",
+        "market_impact": "very_high",
+        "typical_reaction": "Large moves on hawkish/dovish surprise",
+        "strategy": "Blackout 13:45-15:00 ET"
+      }
+    ],
+    "fomc_2026_confirmed_dates": [
+      {"date": "2026-01-28", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": false, "notes": "Two-day meeting Jan 27-28"},
+      {"date": "2026-03-18", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": true, "notes": "SEP + dot plot release"},
+      {"date": "2026-04-29", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": false, "notes": "Two-day meeting Apr 28-29"},
+      {"date": "2026-06-17", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": true, "notes": "SEP + dot plot release"},
+      {"date": "2026-07-29", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": false, "notes": "Two-day meeting Jul 28-29"},
+      {"date": "2026-09-16", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": true, "notes": "SEP + dot plot release"},
+      {"date": "2026-10-28", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": false, "notes": "Two-day meeting Oct 27-28"},
+      {"date": "2026-12-09", "statement_time": "14:00", "press_conference_time": "14:30", "has_SEP": true, "notes": "SEP + dot plot release"}
+    ],
+    "fomc_blackout_rule": {
+      "full_day_blackout": false,
+      "blackout_start_time": "13:45",
+      "blackout_end_time": "15:30",
+      "morning_trading_allowed": true,
+      "note": "Trade the morning as normal but flat everything by 13:45 ET. Post-FOMC moves are unpredictable."
+    }
+  },
+
+  "ict_detection_rules": {
+    "inherits_from_v1": true,
+    "note": "All ICT concepts from v1 still apply (order blocks, FVGs, market structure, liquidity). This section only enhances them with v2 filters.",
+    "v2_enhancements": {
+      "volume_integration": {
+        "require_volume_confirmation": true,
+        "min_relative_volume": 0.8,
+        "bullish_requires_increasing_up_volume": true,
+        "bearish_requires_increasing_down_volume": true
+      },
+      "session_awareness": {
+        "only_trust_structure_from_active_windows": true,
+        "overnight_fvgs_lower_priority": true,
+        "lunch_hour_fvgs_ignored": true
+      },
+      "news_context": {
+        "widen_stops_on_news_day": true,
+        "news_day_stop_multiplier": 1.5,
+        "skip_setups_in_blackout_window": true
+      }
+    }
+  },
+
+  "confidence_scoring_v2": {
+    "description": "Enhanced scoring that incorporates volume and news context. Max score = 100.",
+    "components": [
+      {"factor": "market_structure_aligned", "points": 15, "required": true},
+      {"factor": "order_block_present", "points": 15, "required": false},
+      {"factor": "fair_value_gap_present", "points": 15, "required": false},
+      {"factor": "ma50_ma200_alignment", "points": 10, "required": false},
+      {"factor": "relative_volume_above_threshold", "points": 15, "required": true, "note": "Hard filter - no trade if below"},
+      {"factor": "in_active_volume_window", "points": 15, "required": true, "note": "Hard filter - no trade outside windows"},
+      {"factor": "not_in_news_blackout", "points": 10, "required": true, "note": "Hard filter - no trade during blackout"},
+      {"factor": "liquidity_grab_visible", "points": 5, "required": false}
+    ],
+    "minimum_score_to_alert": 65,
+    "high_confidence_threshold": 80,
+    "multiplied_by_window_confidence": true,
+    "note": "Final score = base_score * window_confidence_multiplier"
+  },
+
+  "ai_providers": {
+    "description": "Configuration for validating signals via external AI. All providers accept the same signal schema.",
+    "supported_providers": ["claude", "gemini", "chatgpt", "copilot"],
+    "claude": {
+      "enabled": true,
+      "api_endpoint": "https://api.anthropic.com/v1/messages",
+      "default_model": "claude-opus-4-7",
+      "env_var": "ANTHROPIC_API_KEY",
+      "max_tokens": 1500,
+      "notes": "Best for nuanced analysis and identifying subtle setup flaws"
+    },
+    "gemini": {
+      "enabled": true,
+      "api_endpoint": "https://generativelanguage.googleapis.com/v1beta/models",
+      "default_model": "gemini-2.0-flash-exp",
+      "env_var": "GOOGLE_API_KEY",
+      "max_tokens": 1500,
+      "notes": "Fast responses, good for high-frequency validation"
+    },
+    "chatgpt": {
+      "enabled": true,
+      "api_endpoint": "https://api.openai.com/v1/chat/completions",
+      "default_model": "gpt-4o",
+      "env_var": "OPENAI_API_KEY",
+      "max_tokens": 1500,
+      "notes": "Broad market knowledge, widely available"
+    },
+    "copilot": {
+      "enabled": true,
+      "api_endpoint": "https://api.githubcopilot.com/chat/completions",
+      "alternative_endpoint": "Azure OpenAI Service",
+      "default_model": "gpt-4o",
+      "env_var": "COPILOT_API_KEY",
+      "max_tokens": 1500,
+      "notes": "Available via GitHub Copilot API or Microsoft Copilot / Azure OpenAI"
+    },
+    "consensus_mode": {
+      "enabled_by_default": false,
+      "description": "Query multiple AIs and require N/M agreement before signaling",
+      "required_agreement": "2_of_3",
+      "note": "Use for high-stakes trades; costs more tokens"
+    }
+  },
+
+  "data_sources": {
+    "live_data": {
+      "preferred": [
+        {
+          "name": "Interactive Brokers (TWS API)",
+          "cost": "Account required, market data subscription for CME",
+          "latency": "Low (<100ms)",
+          "library": "ib_insync or ibapi"
+        },
+        {
+          "name": "Databento",
+          "cost": "Paid - around $100/mo for CME level-1",
+          "latency": "Very low, institutional grade",
+          "library": "databento-python"
+        },
+        {
+          "name": "Rithmic",
+          "cost": "Paid, used by many prop firms",
+          "latency": "Ultra low",
+          "library": "rithmic-python (third-party)"
+        },
+        {
+          "name": "CME DataMine",
+          "cost": "Direct from exchange, paid",
+          "latency": "Source of truth",
+          "library": "REST API"
+        }
+      ],
+      "free_delayed": [
+        {
+          "name": "yfinance",
+          "cost": "Free",
+          "latency": "15-min delayed",
+          "library": "yfinance",
+          "symbols": "NQ=F, ES=F, YM=F"
+        }
+      ]
+    },
+    "historical_data": {
+      "preferred": [
+        {"name": "Databento", "coverage": "Tick-level, full history"},
+        {"name": "CME DataMine", "coverage": "Direct from exchange"},
+        {"name": "Polygon.io", "coverage": "Good futures coverage, API-friendly"},
+        {"name": "FirstRate Data", "coverage": "1-min history, one-time purchase"}
+      ],
+      "free": [
+        {"name": "yfinance", "coverage": "Daily, some intraday (limited)"},
+        {"name": "CME sample files", "coverage": "Limited sample data"}
+      ]
+    },
+    "economic_calendar": {
+      "apis": [
+        {"name": "Finnhub", "free_tier": "60 calls/min", "docs": "https://finnhub.io/docs/api/economic-calendar"},
+        {"name": "FRED (Federal Reserve Economic Data)", "free_tier": "Unlimited with key", "docs": "https://fred.stlouisfed.org/docs/api/"},
+        {"name": "Trading Economics", "free_tier": "Limited", "docs": "https://docs.tradingeconomics.com/"},
+        {"name": "Financial Modeling Prep", "free_tier": "250 calls/day", "docs": "https://site.financialmodelingprep.com/developer/docs/stable/economics-calendar"}
+      ],
+      "recommendation": "Start with Finnhub (free, simple JSON). Upgrade to Trading Economics for production."
+    }
+  },
+
+  "backtest_settings": {
+    "default_parameters": {
+      "initial_capital": 25000,
+      "risk_per_trade_pct": 1.5,
+      "commission_per_contract": 2.50,
+      "slippage_ticks": 1,
+      "max_concurrent_positions": 2
+    },
+    "contract_specifications": {
+      "NQ": {"tick_size": 0.25, "tick_value": 5.00, "point_value": 20.00},
+      "MNQ": {"tick_size": 0.25, "tick_value": 0.50, "point_value": 2.00},
+      "ES": {"tick_size": 0.25, "tick_value": 12.50, "point_value": 50.00},
+      "MES": {"tick_size": 0.25, "tick_value": 1.25, "point_value": 5.00},
+      "YM": {"tick_size": 1.00, "tick_value": 5.00, "point_value": 5.00},
+      "MYM": {"tick_size": 1.00, "tick_value": 0.50, "point_value": 0.50}
+    },
+    "metrics_to_calculate": [
+      "total_trades",
+      "win_rate",
+      "profit_factor",
+      "max_drawdown_pct",
+      "sharpe_ratio",
+      "avg_win_vs_avg_loss",
+      "largest_win",
+      "largest_loss",
+      "consecutive_losses_max",
+      "expectancy_per_trade",
+      "net_profit_usd"
+    ],
+    "breakdown_reports": [
+      "performance_by_time_window",
+      "performance_by_setup_type",
+      "performance_by_instrument",
+      "performance_on_news_days_vs_normal"
+    ]
+  },
+
+  "risk_management_v2": {
+    "position_sizing": {
+      "formula": "contracts = floor((account * risk_pct) / (stop_distance_points * point_value))",
+      "max_risk_per_trade_pct": 2.0,
+      "preferred_risk_per_trade_pct": 1.0,
+      "use_micro_contracts_under_account": 25000
+    },
+    "daily_circuit_breakers": {
+      "max_daily_loss_pct": 3.0,
+      "max_consecutive_losses": 3,
+      "max_trades_per_day": 5,
+      "cool_down_minutes_after_loss": 15
+    },
+    "news_day_adjustments": {
+      "reduce_size_by_pct": 50,
+      "skip_first_setup_of_day": true,
+      "only_trade_after_1030_et": true
+    }
+  },
+
+  "disclaimer": {
+    "risk_warning": "Trading futures carries substantial risk. Past performance does not guarantee future results.",
+    "educational_purpose": "This configuration is for educational and research use only.",
+    "testing_required": "Always backtest on 12+ months of data and forward-test on paper before live trading.",
+    "fomc_dates_verified": "FOMC 2026 dates confirmed from federalreserve.gov as of April 2026"
+  }
+}
